@@ -1,9 +1,9 @@
 name: Docker Image
 
 on:
+  # Only main: a tag for an older commit must not overwrite :latest.
   push:
     branches: [main]
-    tags: ["v*"]
   workflow_dispatch:
 
 permissions:
