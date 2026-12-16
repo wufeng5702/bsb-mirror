@@ -10,7 +10,7 @@
 ## 特性
 
 - **零 CGO**：`CGO_ENABLED=0` 即可构建，可交叉编译到 Linux `amd64` / `arm64`。
-- **按需回源 + 本地 SQLite 缓存 + 后台 SWR**：默认不会扫描 65,536 个前缀。
+- **按需回源 + 本地 SQLite 缓存**：默认不会扫描 65,536 个前缀；`local-first` 模式下另有后台 SWR。
 - **上游不可用时自动降级**：熔断器打开后由本地 SQLite 继续提供查询。
 - **离线写入**：上游离线时，提交和投票写入本地库并立即生效（可关闭）。
 - **单文件 dump 同步**：对 `database.zip` 使用 `If-None-Match` / `If-Modified-Since` 条件请求。
@@ -42,7 +42,7 @@ bsb-mirror import database.zip    # 离线灌库
 bsb-mirror version
 ```
 
-`version` 会带上构建时注入的 commit：release 二进制输出如 `v1.2.3 (1a2b3c4d5e6f)`；
+`version` 会带上构建时注入的 commit：release 二进制输出如 `vX.Y.Z (1a2b3c4d5e6f)`；
 本地构建默认是 `dev (unknown)`。
 
 常用同步方式：
@@ -127,17 +127,18 @@ bsb-mirror sync --upstream https://upstream.example.com --full-crawl
 ```bash
 cp compose.yaml.example compose.yaml
 cp compose.env.example .env
-mkdir -p import
+mkdir -p data import
 docker compose up -d
 
 # 离线灌库
 docker compose run --rm bsb-mirror import /import/database.zip
 ```
 
-镜像为 `ghcr.io/wufeng5702/bsb-mirror:latest`。首次发布后如果包仍是私有的，需要在
-GitHub Packages 中设为 public，或先 `docker login ghcr.io`。数据保存在 Docker volume
-`mirror-data`。
+镜像为 `ghcr.io/wufeng5702/bsb-mirror:latest`，公开可匿名拉取，支持 `amd64` / `arm64`。
+Compose 不映射宿主机端口，而是加入共享 bridge 网络，通过容器 IP 访问，例如
+`http://172.16.45.2:9867`。
 
+`./data` 必须可被 `.env` 中的 `PUID` / `PGID`（默认 `1000:1000`）写入。
 `UPSTREAM_PRIMARY` 可以留空：服务会以纯本地模式启动，只读本地 SQLite，适合离线灌库或独立节点。
 
 挂载的是 SQLite 所在目录（`/data`），不要只挂载 `.sqlite` 文件：WAL 模式会在数据库旁
@@ -178,7 +179,8 @@ bsb-mirrorctl uninstall
 或通过 `BSB_BINARY_URL` 指向其他镜像。
 
 发布新版本只需推送 `v*` tag，Release workflow 会自动构建 `linux-amd64` / `linux-arm64`
-并上传二进制与校验文件。
+并上传二进制与校验文件；Docker 镜像在 `main` 更新时发布为
+`ghcr.io/wufeng5702/bsb-mirror:latest`。
 
 ---
 
@@ -193,10 +195,11 @@ bsb-mirror/
 │   ├── store/               # SQLite 持久层（纯 Go 驱动）
 │   └── syncer/              # dump 条件同步、前缀同步、限速与断点
 ├── Dockerfile               # 多阶段构建，CGO_ENABLED=0
+├── LICENSE                  # MIT
 ├── install.sh               # Linux 安装脚本（从 Releases 下载）
 ├── compose.yaml.example
 ├── compose.env.example
-├── .github/workflows/       # CI 与 Release
+├── .github/workflows/       # CI、Release 与 Docker Image
 ├── go.mod
 └── go.sum
 ```

@@ -5,6 +5,8 @@ services:
   bsb-mirror:
     image: ghcr.io/wufeng5702/bsb-mirror:latest
     restart: unless-stopped
+    # Match the owner of ./data on the host (see PUID/PGID in .env).
+    user: "${PUID:-1000}:${PGID:-1000}"
     environment:
       HOST: 0.0.0.0
       PORT: "9867"
@@ -15,16 +17,15 @@ services:
       SERVE_STRATEGY: ${SERVE_STRATEGY:-upstream-first}
       SYNC_MODE: ${SYNC_MODE:-on-demand}
       SYNC_DUMP_URL: ${SYNC_DUMP_URL:-}
-      SURVIVAL_WRITES: ${SURVIVAL_WRITES:-true}
-    ports:
-      # Localhost only by default; expose the port if clients connect directly.
-      - "127.0.0.1:${BSB_PORT:-9867}:9867"
+      SURVIVAL_WRITES: ${SURVIVAL_WRITES:-false}
     volumes:
       # Mount the directory, not the .sqlite file: WAL mode keeps -wal/-shm
-      # beside the database, and the named volume fixes ownership on first start.
-      - mirror-data:/data
-      # Pre-create this directory (mkdir -p import) before starting.
+      # beside the database.
+      - ./data:/data
       - ./import:/import:ro
+    networks:
+      bsb-mirror:
+        ipv4_address: ${IPV4_ADDRESS:-172.16.45.2}
     stop_grace_period: 15s
     logging:
       driver: json-file
@@ -32,19 +33,11 @@ services:
         max-size: "10m"
         max-file: "3"
 
-volumes:
-  mirror-data:
-
-# Optional: join a fixed-IP bridge network.
-# Add this under services.bsb-mirror as well:
-#   networks:
-#     bsb-mirror:
-#       ipv4_address: ${IPV4_ADDRESS:-172.16.45.2}
-# networks:
-#   bsb-mirror:
-#     name: bsb-mirror
-#     driver: bridge
-#     ipam:
-#       config:
-#         - subnet: ${IP_SUBNET:-172.16.45.0/24}
-#           gateway: ${IP_GATEWAY:-172.16.45.1}
+networks:
+  bsb-mirror:
+    name: bsb-mirror
+    driver: bridge
+    ipam:
+      config:
+        - subnet: ${IP_SUBNET:-172.16.45.0/24}
+          gateway: ${IP_GATEWAY:-172.16.45.1}
