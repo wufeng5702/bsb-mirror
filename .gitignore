@@ -1,0 +1,12 @@
+.DS_Store
+.env
+.env.*
+/data/
+/import/
+/compose.yaml
+
+# Go build/test artifacts
+/bsb-mirror
+/bsb-mirror.exe
+/coverage.out
+/.tmp-*

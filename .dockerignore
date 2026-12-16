@@ -1,0 +1,10 @@
+.git
+.github
+data/
+import/
+compose.yaml
+*.log
+bsb-mirror
+bsb-mirror.exe
+coverage.out
+install.sh

@@ -1,0 +1,50 @@
+# Standalone BSB mirror.
+name: bsb-mirror
+
+services:
+  bsb-mirror:
+    image: ghcr.io/wufeng5702/bsb-mirror:latest
+    restart: unless-stopped
+    environment:
+      HOST: 0.0.0.0
+      PORT: "9867"
+      DATA_DIR: /data
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      UPSTREAM_PRIMARY: ${UPSTREAM_PRIMARY:-}
+      UPSTREAM_TIMEOUT_MS: ${UPSTREAM_TIMEOUT_MS:-5000}
+      SERVE_STRATEGY: ${SERVE_STRATEGY:-upstream-first}
+      SYNC_MODE: ${SYNC_MODE:-on-demand}
+      SYNC_DUMP_URL: ${SYNC_DUMP_URL:-}
+      SURVIVAL_WRITES: ${SURVIVAL_WRITES:-true}
+    ports:
+      # Localhost only by default; expose the port if clients connect directly.
+      - "127.0.0.1:${BSB_PORT:-9867}:9867"
+    volumes:
+      # Mount the directory, not the .sqlite file: WAL mode keeps -wal/-shm
+      # beside the database, and the named volume fixes ownership on first start.
+      - mirror-data:/data
+      # Pre-create this directory (mkdir -p import) before starting.
+      - ./import:/import:ro
+    stop_grace_period: 15s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  mirror-data:
+
+# Optional: join a fixed-IP bridge network.
+# Add this under services.bsb-mirror as well:
+#   networks:
+#     bsb-mirror:
+#       ipv4_address: ${IPV4_ADDRESS:-172.16.45.2}
+# networks:
+#   bsb-mirror:
+#     name: bsb-mirror
+#     driver: bridge
+#     ipam:
+#       config:
+#         - subnet: ${IP_SUBNET:-172.16.45.0/24}
+#           gateway: ${IP_GATEWAY:-172.16.45.1}
