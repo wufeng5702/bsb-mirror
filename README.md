@@ -179,8 +179,8 @@ bsb-mirrorctl uninstall
 或通过 `BSB_BINARY_URL` 指向其他镜像。
 
 发布新版本只需推送 `v*` tag，Release workflow 会自动构建 `linux-amd64` / `linux-arm64`
-并上传二进制与校验文件；Docker 镜像在 `main` 更新时发布为
-`ghcr.io/wufeng5702/bsb-mirror:latest`。
+并上传二进制与校验文件；Docker Image workflow 同时发布 `ghcr.io/wufeng5702/bsb-mirror:vX.Y.Z`
+和 `latest`。普通 commit 不生成镜像，`latest` 始终对应最新的 `v*` tag。
 
 ---
 
